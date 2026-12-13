@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Monitoring - AMS PKU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="https://i.imgur.com/Lioli0P.png">
+    <link rel="apple-touch-icon" href="https://i.imgur.com/Lioli0P.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+        body { font-family: "Outfit", sans-serif; background-color: #f4f7f6; overflow-x: hidden; }
+        .outfit { font-family: "Outfit", sans-serif; font-optical-sizing: auto; font-weight: 400; font-style: normal; }
+        .wrapper { display: flex; width: 100%; height: 100vh; overflow: hidden; position: relative; z-index: 1; }
+        .sidebar { min-width: 250px; max-width: 250px; background-color: #ffffff; border-right: 1px solid #eaeaea; display: flex; flex-direction: column; transition: all 0.3s ease; z-index: 1050; }
+        .sidebar.no-transition { transition: none !important; }
+        .sidebar.collapsed { min-width: 72px; max-width: 72px; margin-left: 0; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; }
+        .brand-logo { width: 40px; height: 40px; min-width: 40px; border-radius: 11px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(13, 110, 253, 0.28); cursor: pointer; flex-shrink: 0; }
+        .brand-logo img { width: 100%; height: 100%; object-fit: contain; padding: 3px; display: block; }
+        .sidebar.collapsed .sidebar-header { padding: 16px 8px; }
+        .sidebar.collapsed .sidebar-brand { justify-content: center; gap: 0; }
+        .sidebar.collapsed .brand-text { display: none; }
+        .sidebar.collapsed .nav-link { justify-content: center; padding: 12px 0; margin: 4px 10px; gap: 0; font-size: 0; }
+        .sidebar.collapsed .nav-link i { font-size: 1.25rem; }
+        .sidebar.collapsed .user-profile-box { margin: 0 10px 15px; padding: 10px 0; }
+        .sidebar.collapsed .user-profile-box .d-flex { justify-content: center; }
+        .sidebar.collapsed .user-profile-box .flex-grow-1 { display: none; }
+        .sidebar.collapsed .btn-outline-danger { font-size: 0; padding: 9px 0; width: 100%; }
+        .sidebar.collapsed .btn-outline-danger i { font-size: 1.15rem; margin: 0; }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 1040; transition: opacity 0.3s ease; }
+        .sidebar-header { padding: 25px 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 15px; }
+        .sidebar-header h5 { margin: 0; font-weight: 700; color: #2c3e50; font-size: 1.1rem; }
+        .user-profile-box { margin: 0 15px 15px; padding: 10px 12px; border: 1px solid #e9ecef; border-radius: 10px; background: #f8f9fa; }
+        .user-profile-box .name { font-size: 0.9rem; font-weight: 700; color: #2c3e50; line-height: 1.2; }
+        .user-profile-box .email { font-size: 0.75rem; color: #6c757d; }
+        .nav-link { color: #666; font-weight: 500; padding: 12px 20px; margin: 4px 15px; border-radius: 8px; transition: all 0.2s ease; display: flex; align-items: center; gap: 10px; }
+        .nav-link i { font-size: 1.25rem; }
+        .nav-link:hover, .nav-link.active { background-color: #e8f0fe; color: #0d6efd; }
+        .content { flex-grow: 1; padding: 20px 30px; overflow-y: auto; min-width: 0; transition: all 0.3s ease; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px; overflow: hidden; }
+        .card-header { background-color: #fff; border-bottom: 1px solid #f0f0f0; font-weight: 700; padding: 15px 20px; }
+        .stat-value { font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
+        .stat-label { font-size: 0.75rem; color: #666; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+        .icon-box { width: 46px; height: 46px; border-radius: 11px; display: flex; justify-content: center; align-items: center; font-size: 1.4rem; }
+        .chart-box { position: relative; width: 100%; height: 330px; }
+        @media (max-width: 768px) { .chart-box { height: 260px; } }
+        .table-mini th { font-size: 0.72rem; text-transform: uppercase; color: #666; background: #f8f9fa; padding: 8px; white-space: nowrap; }
+        .table-mini td { font-size: 0.82rem; padding: 8px; font-weight: 600; vertical-align: middle; }
+        .table-mini tfoot td { background: #f1f5f9; font-weight: 800; border-top: 2px solid #dee2e6; }
+.theme-badge-toggle { position: relative; display: inline-flex; align-items: center; width: 132px; height: 40px; border-radius: 999px; padding: 4px; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); box-shadow: inset 0 2px 6px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.08); cursor: pointer; user-select: none; transition: all 0.35s ease; }
+        .theme-badge-toggle .pill { position: absolute; top: 4px; left: 4px; width: 62px; height: 32px; border-radius: 999px; background: #ffffff; box-shadow: 0 3px 10px rgba(0,0,0,0.15); transition: transform 0.35s cubic-bezier(.4,0,.2,1), background 0.35s ease; z-index: 1; }
+        .theme-badge-toggle .option { position: relative; z-index: 2; width: 62px; text-align: center; font-size: 0.75rem; font-weight: 700; color: #475569; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: color 0.3s ease, transform 0.25s ease; }
+        .theme-badge-toggle .option i { font-size: 0.8rem; }
+        .theme-badge-toggle .option.active { color: #0f172a; transform: scale(1.03); }
+        .theme-badge-toggle.dark { background: linear-gradient(135deg, #3d4f6a, #263347); }
+        .theme-badge-toggle.dark .pill { transform: translateX(62px); background: #3d4f6a; }
+        .theme-badge-toggle.dark .option { color: #cbd5e1; }
+        .theme-badge-toggle.dark .option.active { color: #f8fafc; }
+
+        body.dark-theme { background-color: #263347 !important; color: #f8fafc; }
+        body.dark-theme .sidebar, body.dark-theme .card, body.dark-theme .user-profile-box, body.dark-theme .card-header { background-color: #2d3d55 !important; color: #f8fafc !important; border-color: #3d4f6a !important; }
+        body.dark-theme .nav-link { color: #cbd5e1 !important; }
+        body.dark-theme .nav-link:hover, body.dark-theme .nav-link.active { background-color: #3d4f6a !important; color: #93c5fd !important; }
+        body.dark-theme .table-mini th, body.dark-theme .table-mini tfoot td { background-color: #263347 !important; color: #cbd5e1 !important; border-color: #3d4f6a !important; }
+        body.dark-theme .table-mini td { border-color: #3d4f6a !important; color: #e2e8f0 !important; }
+        body.dark-theme .stat-label, body.dark-theme .text-muted, body.dark-theme h5.text-dark, body.dark-theme h1.text-dark, body.dark-theme h4.text-dark { color: #cbd5e1 !important; }
+        body.dark-theme .text-dark { color: #f8fafc !important; }
+        body.dark-theme .bg-light { background-color: #263347 !important; color: #e2e8f0 !important; }
+        body.dark-theme .form-select, body.dark-theme .form-control { background-color: #2d3d55; color: #f8fafc; border-color: #3d4f6a; }
+
+        @media (max-width: 768px) { .sidebar { position: fixed; left: -250px; height: 100vh; } .sidebar.show { left: 0; box-shadow: 2px 0 15px rgba(0,0,0,0.2); } .sidebar-overlay.show { display: block; } .content { padding: 15px; } }
+        .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030; background: #fff; border-top: 1px solid #eaeaea; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); }
+        .bottom-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px calc(8px + env(safe-area-inset-bottom)); font-size: 0.62rem; font-weight: 600; color: #8a94a6; text-decoration: none; transition: color 0.2s ease; }
+        .bottom-nav-item i { font-size: 1.35rem; line-height: 1; }
+        .bottom-nav-item.active { color: #0d6efd; }
+        body.dark-theme .bottom-nav { background: #263347; border-color: #3d4f6a; }
+        body.dark-theme .bottom-nav-item { color: #9ca3af; }
+        body.dark-theme .bottom-nav-item.active { color: #93c5fd; }
+        @media (max-width: 768px) { .bottom-nav { display: flex; } .content { padding-bottom: 76px; } }
+
+        .bg-back-layer { position: fixed; inset: 0; z-index: 0; background-image: url('https://i.imgur.com/lfAJoRh.jpeg'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; pointer-events: none; }
+        .bg-back-layer::after { content: ''; position: absolute; inset: 0; background: rgba(244, 247, 246, 0.72); }
+        body.dark-theme .bg-back-layer::after { background: rgba(38, 51, 71, 0.78); }
+    </style>
+</head>
+<body>
+<div class="bg-back-layer" aria-hidden="true"></div>
+
+<div class="wrapper">
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header"><div class="sidebar-brand"><div class="brand-logo" onclick="toggleSidebar()" title="Buka Menu"><img src="https://i.imgur.com/Lioli0P.png" alt="AMC PKU"></div><div class="brand-text"><h5>AMC PKU</h5><small>Sultan Syarif Kasim II</small></div></div></div>
+        <div class="nav flex-column">
+            <a href="dashboard.html" class="nav-link"><i class="bi bi-pie-chart-fill"></i> Dashboard</a>
+            <a href="ams.html" class="nav-link"><i class="bi bi-grid-1x2"></i> Apron Management</a>
+            <a href="database.html" class="nav-link"><i class="bi bi-database"></i> Data Master</a>
+            <a href="parking.html" class="nav-link"><i class="bi bi-p-circle-fill"></i> Parking Stand</a>
+            <a href="#" class="nav-link active"><i class="bi bi-graph-up-arrow"></i> Traffic Monitoring</a>
+            <a href="download.html" class="nav-link"><i class="bi bi-cloud-arrow-down-fill"></i> Download Center</a>
+        </div>
+        <div class="user-profile-box">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-person-circle fs-4 text-primary"></i>
+                <div class="flex-grow-1 overflow-hidden">
+                    <div id="profileName" class="name text-truncate">User</div>
+                    <div id="profileEmail" class="email text-truncate">-</div>
+                </div>
+            </div>
+        </div>
+        <div class="mt-auto mb-4 px-3">
+            <button class="btn btn-outline-danger w-100 fw-bold" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+        </div>
+    </nav>
+
+    <div class="content">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <h5 class="fw-bold text-dark m-0">Traffic Monitoring</h5>
+            </div>
+            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+                <span class="badge bg-secondary px-3 py-2 shadow-sm" id="lastSync" title="Terakhir dimuat">-</span>
+                <select id="yearSelect" class="form-select form-select-sm border-primary" style="width: 140px;" onchange="onYearChange()"><option value="all">Semua Tahun</option></select>
+                <button class="btn btn-outline-secondary btn-sm" onclick="loadTrafficData()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
+                <div id="themeBadgeToggle" class="theme-badge-toggle" onclick="toggleThemeBadge()" title="Ganti tema">
+                    <span class="pill"></span>
+                    <span id="themeOptLight" class="option active"><i class="bi bi-sun-fill"></i> Light</span>
+                    <span id="themeOptDark" class="option"><i class="bi bi-moon-stars-fill"></i> Dark</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 border-top border-primary border-4">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="icon-box bg-primary-subtle text-primary"><i class="bi bi-airplane-engines-fill"></i></div>
+                        <div><div class="stat-value text-primary" id="kpiMvt">0</div><div class="stat-label">Total Movement</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 border-top border-success border-4">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="icon-box bg-success-subtle text-success"><i class="bi bi-people-fill"></i></div>
+                        <div><div class="stat-value text-success" id="kpiPax">0</div><div class="stat-label">Total Penumpang</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 border-top border-warning border-4">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="icon-box bg-warning-subtle text-warning-emphasis"><i class="bi bi-box-seam-fill"></i></div>
+                        <div><div class="stat-value text-warning" id="kpiCargo">0</div><div class="stat-label">Total Kargo (Kg)</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 border-top border-info border-4">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="icon-box bg-info-subtle text-info"><i class="bi bi-graph-up-arrow"></i></div>
+                        <div><div class="stat-value text-info" id="kpiPeak" style="font-size:1.25rem;">-</div><div class="stat-label">Bulan Tersibuk</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+<div class="row g-3 mb-3">
+            <div class="col-12">
+                <div class="card border-top border-primary border-4">
+                    <div class="card-header text-primary"><i class="bi bi-bar-chart-fill me-2"></i>1. TRAFFIC MONTHLY</div>
+                    <div class="card-body">
+                        <div class="chart-box"><canvas id="chartMonthly"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-top border-success border-4 mb-3">
+            <div class="card-header text-success"><i class="bi bi-table me-2"></i>2. TRAFFIC RECAPITULATION</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-mini text-center align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="vertical-align:middle;">Periode</th>
+                                <th colspan="2" class="text-primary">Mvt Domestik</th>
+                                <th colspan="2" class="text-info">Mvt Internasional</th>
+                                <th colspan="2" class="text-success">Pax Domestik</th>
+                                <th colspan="2" class="text-warning">Pax Internasional</th>
+                                <th colspan="2" class="text-dark">Cargo Domestik</th>
+                                <th colspan="2" class="text-secondary">Cargo Internasional</th>
+                            </tr>
+                            <tr>
+                                <th>Arrival</th><th>Departure</th>
+                                <th>Arrival</th><th>Departure</th>
+                                <th>Arrival</th><th>Departure</th>
+                                <th>Arrival</th><th>Departure</th>
+                                <th>Arrival</th><th>Departure</th>
+                                <th>Arrival</th><th>Departure</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recapBody">
+                            <tr><td colspan="13" class="text-center text-muted py-3">Memuat data...</td></tr>
+                        </tbody>
+                        <tfoot id="recapFoot"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+<div class="row g-3 mb-3">
+            <div class="col-12 col-xl-6">
+                <div class="card h-100 border-top border-warning border-4">
+                    <div class="card-header text-warning"><i class="bi bi-bar-chart-steps me-2"></i>3. TRAFFIC COMPARISON</div>
+                    <div class="card-body">
+                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Perbandingan movement per bulan</small>
+                            <span class="badge bg-warning text-dark" id="compLabel">-</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartComparison"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-6">
+                <div class="card h-100 border-top border-info border-4">
+                    <div class="card-header text-info"><i class="bi bi-graph-up-arrow me-2"></i>4. TRAFFIC PREDICTION</div>
+                    <div class="card-body">
+                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Aktual vs proyeksi (linear regression)</small>
+                            <span class="badge bg-info text-dark" id="predLabel">-</span>
+                        </div>
+                        <div class="chart-box"><canvas id="chartPrediction"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const supabaseUrl = 'https://hnlnkhbwbidthnupzhbp.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhubG5raGJ3YmlkdGhudXB6aGJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NDE5NjYsImV4cCI6MjA5MzExNzk2Nn0.NZkxKilb-CwTx3ffmzc8_sVOaSgeulJAihJUxaoRTXI';
+    let sbClient = window.supabase ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
+
+    function toggleSidebar() {
+        const s = document.getElementById('sidebar');
+        if (window.innerWidth <= 768) {
+            s.classList.toggle('show');
+            document.getElementById('sidebarOverlay').classList.toggle('show');
+        } else {
+            s.classList.toggle('collapsed');
+            localStorage.setItem('ams_sidebar_collapsed', s.classList.contains('collapsed') ? '1' : '0');
+        }
+    }
+    function applySidebarState() {
+        if (window.innerWidth <= 768) return;
+        const s = document.getElementById('sidebar');
+        if (!s) return;
+        if (localStorage.getItem('ams_sidebar_collapsed') === '1') { s.classList.add('no-transition'); s.classList.add('collapsed'); void s.offsetWidth; s.classList.remove('no-transition'); }
+    }
+    applySidebarState();
+
+    async function logout() {
+        if (!sbClient) return;
+        await sbClient.auth.signOut();
+        localStorage.removeItem('ams_user_name');
+        localStorage.removeItem('ams_user_email');
+        localStorage.removeItem('ams_user_id');
+        window.location.replace('index.html');
+    }
+
+    function applyTheme(theme) {
+        const body = document.body;
+        const toggle = document.getElementById('themeBadgeToggle');
+        const optLight = document.getElementById('themeOptLight');
+        const optDark = document.getElementById('themeOptDark');
+        if (!toggle || !optLight || !optDark) return;
+        const isDark = theme === 'dark';
+        body.classList.toggle('dark-theme', isDark);
+        toggle.classList.toggle('dark', isDark);
+        optLight.classList.toggle('active', !isDark);
+        optDark.classList.toggle('active', isDark);
+        localStorage.setItem('ams_theme', isDark ? 'dark' : 'light');
+        renderAllCharts();
+    }
+    function toggleThemeBadge() {
+        applyTheme(document.body.classList.contains('dark-theme') ? 'light' : 'dark');
+    }
+
+    async function initUserProfile() {
+        if (!sbClient) { window.location.replace('index.html'); return; }
+        try {
+            const { data: { session } } = await sbClient.auth.getSession();
+            if (!session) { window.location.replace('index.html'); return; }
+            const user = session.user || {};
+            const storedName = localStorage.getItem('ams_user_name') || '';
+            const storedEmail = localStorage.getItem('ams_user_email') || '';
+            const metadataName = user?.user_metadata?.full_name || user?.user_metadata?.name || '';
+            const finalName = (metadataName && metadataName.trim()) || storedName || (user.email ? user.email.split('@')[0] : 'User');
+            const finalEmail = user.email || storedEmail || '-';
+            localStorage.setItem('ams_user_name', finalName);
+            localStorage.setItem('ams_user_email', finalEmail);
+            localStorage.setItem('ams_user_id', user.id || '');
+            const elName = document.getElementById('profileName');
+            const elEmail = document.getElementById('profileEmail');
+            if (elName) elName.textContent = finalName;
+            if (elEmail) elEmail.textContent = finalEmail;
+        } catch (err) {
+            console.error('Gagal inisialisasi profil user:', err);
+        }
+    }
+
+    const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const MONTHS_FULL = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+    let trafficData = { months: {}, keys: [], years: [] };
+    const chartInstances = {};
+
+    function fmt(n) { return (Number(n) || 0).toLocaleString('id-ID'); }
+    function monthKeyOf(d) { return String(d || '').slice(0, 7); }
+    function monthLabel(key) { const p = key.split('-'); return MONTHS_SHORT[(+p[1]) - 1] + ' ' + p[0]; }
+    function monthFullLabel(key) { const p = key.split('-'); return MONTHS_FULL[(+p[1]) - 1] + ' ' + p[0]; }
+    function addMonths(key, delta) {
+        let [y, m] = key.split('-').map(Number);
+        m += delta;
+        while (m < 1) { m += 12; y--; }
+        while (m > 12) { m -= 12; y++; }
+        return y + '-' + String(m).padStart(2, '0');
+    }
+    function chartText() { return document.body.classList.contains('dark-theme') ? '#cbd5e1' : '#64748b'; }
+    function gridColor() { return document.body.classList.contains('dark-theme') ? 'rgba(148,163,184,.15)' : 'rgba(15,23,42,.06)'; }
+    function selectedYear() { const v = document.getElementById('yearSelect').value; return v === 'all' ? null : v; }
+function toInt(v) { const n = parseInt(v, 10); return Number.isNaN(n) ? 0 : n; }
+    function normalizeStatus(v) { return String(v || '').trim().toUpperCase(); }
+    function isOpsStatus(v) { return normalizeStatus(v) === 'OPS'; }
+
+    async function loadTrafficData() {
+        if (!sbClient) return;
+        const statusEl = document.getElementById('lastSync');
+        if (statusEl) statusEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Memuat...';
+        try {
+            let all = [];
+            let from = 0;
+            const batch = 1000;
+            while (true) {
+                const { data, error } = await sbClient.from('daily_flights').select('*').order('date', { ascending: true }).range(from, from + batch - 1);
+                if (error) { console.error(error); if (statusEl) statusEl.textContent = 'Gagal memuat'; return; }
+                if (!data || data.length === 0) break;
+                all = all.concat(data);
+                if (data.length < batch) break;
+                from += batch;
+            }
+            buildTraffic(all);
+        } catch (err) {
+            console.error(err);
+            if (statusEl) statusEl.textContent = 'Gagal memuat';
+        }
+    }
+
+    function buildTraffic(flights) {
+        const months = {};
+        (flights || []).forEach(f => {
+            if (!isOpsStatus(f.status)) return;
+            const key = monthKeyOf(f.date);
+            if (!/^\d{4}-\d{2}$/.test(key)) return;
+            if (!months[key]) months[key] = {
+                mvt: 0, pax: 0, cargo: 0,
+                mDomAr: 0, mDomDep: 0, mIntlAr: 0, mIntlDep: 0,
+                pDomAr: 0, pDomDep: 0, pIntlAr: 0, pIntlDep: 0,
+                cDomAr: 0, cDomDep: 0, cIntlAr: 0, cIntlDep: 0
+            };
+            const e = months[key];
+            e.mvt++;
+            const leg = String(f.leg || '').toUpperCase();
+            const isArr = leg === 'A';
+            const isDep = leg === 'D';
+            const di = String(f.dom_intl || '').toUpperCase();
+            const isIntl = di === 'INTL';
+            const pax = toInt(f.pax);
+            const cargo = toInt(f.kargo);
+            e.pax += pax;
+            e.cargo += cargo;
+            if (isIntl) {
+                if (isArr) e.mIntlAr++; else if (isDep) e.mIntlDep++;
+                if (isArr) e.pIntlAr += pax; else if (isDep) e.pIntlDep += pax;
+                if (isArr) e.cIntlAr += cargo; else if (isDep) e.cIntlDep += cargo;
+            } else {
+                if (isArr) e.mDomAr++; else if (isDep) e.mDomDep++;
+                if (isArr) e.pDomAr += pax; else if (isDep) e.pDomDep += pax;
+                if (isArr) e.cDomAr += cargo; else if (isDep) e.cDomDep += cargo;
+            }
+        });
+        const keys = Object.keys(months).sort();
+        const years = [...new Set(keys.map(k => k.slice(0, 4)))].sort();
+        trafficData = { months, keys, years };
+        updateYearSelect();
+        renderAll();
+        const statusEl = document.getElementById('lastSync');
+        if (statusEl) statusEl.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateYearSelect() {
+        const sel = document.getElementById('yearSelect');
+        if (!sel) return;
+        const prev = sel.value;
+        let html = '<option value="all">Semua Tahun</option>';
+        trafficData.years.slice().reverse().forEach(y => { html += `<option value="${y}">${y}</option>`; });
+        sel.innerHTML = html;
+        if (trafficData.years.includes(prev)) sel.value = prev;
+        else if (trafficData.years.length) sel.value = trafficData.years[trafficData.years.length - 1];
+    }
+
+    function renderAll() {
+        renderKpi();
+        renderRecapitulation();
+        renderMonthly();
+        renderComparison();
+        renderPrediction();
+    }
+    function renderAllCharts() {
+        renderMonthly();
+        renderComparison();
+        renderPrediction();
+    }
+    function onYearChange() { renderRecapitulation(); renderMonthly(); renderComparison(); }
+
+    function renderKpi() {
+        const keys = trafficData.keys;
+        let mvt = 0, pax = 0, cargo = 0;
+        let peakKey = null, peakVal = -1;
+        keys.forEach(k => {
+            const e = trafficData.months[k];
+            mvt += e.mvt; pax += e.pax; cargo += e.cargo;
+            if (e.mvt > peakVal) { peakVal = e.mvt; peakKey = k; }
+        });
+        document.getElementById('kpiMvt').textContent = fmt(mvt);
+        document.getElementById('kpiPax').textContent = fmt(pax);
+        document.getElementById('kpiCargo').textContent = fmt(cargo);
+        const peakEl = document.getElementById('kpiPeak');
+        peakEl.textContent = peakKey ? monthFullLabel(peakKey) : '-';
+        peakEl.setAttribute('title', peakKey ? 'Total movement: ' + fmt(peakVal) : '');
+    }
+
+    function renderRecapitulation() {
+        const year = selectedYear();
+        const rows = trafficData.keys.filter(k => !year || k.startsWith(year));
+        const body = document.getElementById('recapBody');
+        const foot = document.getElementById('recapFoot');
+        if (rows.length === 0) {
+            body.innerHTML = '<tr><td colspan="13" class="text-center text-muted py-3">Belum ada data periode ini.</td></tr>';
+            foot.innerHTML = '';
+            return;
+        }
+        const FIELDS = ['mDomAr','mDomDep','mIntlAr','mIntlDep','pDomAr','pDomDep','pIntlAr','pIntlDep','cDomAr','cDomDep','cIntlAr','cIntlDep'];
+        const t = {};
+        FIELDS.forEach(f => t[f] = 0);
+        let html = '';
+        rows.forEach(k => {
+            const e = trafficData.months[k];
+            FIELDS.forEach(f => t[f] += e[f]);
+            html += `<tr>
+                <td class="text-start">${monthFullLabel(k)}</td>
+                <td class="text-primary">${fmt(e.mDomAr)}</td><td class="text-primary">${fmt(e.mDomDep)}</td>
+                <td class="text-info">${fmt(e.mIntlAr)}</td><td class="text-info">${fmt(e.mIntlDep)}</td>
+                <td class="text-success">${fmt(e.pDomAr)}</td><td class="text-success">${fmt(e.pDomDep)}</td>
+                <td class="text-warning">${fmt(e.pIntlAr)}</td><td class="text-warning">${fmt(e.pIntlDep)}</td>
+                <td>${fmt(e.cDomAr)}</td><td>${fmt(e.cDomDep)}</td>
+                <td>${fmt(e.cIntlAr)}</td><td>${fmt(e.cIntlDep)}</td>
+            </tr>`;
+        });
+        body.innerHTML = html;
+        foot.innerHTML = `<tr>
+            <td class="text-start">TOTAL</td>
+            <td class="text-primary">${fmt(t.mDomAr)}</td><td class="text-primary">${fmt(t.mDomDep)}</td>
+            <td class="text-info">${fmt(t.mIntlAr)}</td><td class="text-info">${fmt(t.mIntlDep)}</td>
+            <td class="text-success">${fmt(t.pDomAr)}</td><td class="text-success">${fmt(t.pDomDep)}</td>
+            <td class="text-warning">${fmt(t.pIntlAr)}</td><td class="text-warning">${fmt(t.pIntlDep)}</td>
+            <td>${fmt(t.cDomAr)}</td><td>${fmt(t.cDomDep)}</td>
+            <td>${fmt(t.cIntlAr)}</td><td>${fmt(t.cIntlDep)}</td>
+        </tr>`;
+    }
+function linearFit(ys) {
+        const n = ys.length;
+        const mx = (n - 1) / 2;
+        const my = ys.reduce((a, b) => a + b, 0) / n;
+        let num = 0, den = 0;
+        for (let i = 0; i < n; i++) { num += (i - mx) * (ys[i] - my); den += (i - mx) * (i - mx); }
+        const slope = den === 0 ? 0 : num / den;
+        const intercept = my - slope * mx;
+        return { slope, intercept, predict: x => slope * x + intercept };
+    }
+
+    function makeChart(id, type, data, extraScales) {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        if (chartInstances[id]) { chartInstances[id].destroy(); chartInstances[id] = null; }
+        const textCol = chartText();
+        const gridCol = gridColor();
+        const scales = {
+            x: { ticks: { color: textCol, maxRotation: 0, autoSkip: true }, grid: { color: gridCol } },
+            y: { beginAtZero: true, ticks: { color: textCol }, grid: { color: gridCol } }
+        };
+        if (extraScales) {
+            Object.keys(extraScales).forEach(k => {
+                scales[k] = Object.assign({ ticks: { color: textCol }, grid: { color: gridCol } }, extraScales[k]);
+            });
+        }
+        chartInstances[id] = new Chart(canvas, {
+            type,
+            data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { labels: { color: textCol } } },
+                scales
+            }
+        });
+    }
+
+    function renderMonthly() {
+        const year = selectedYear();
+        let labels, mvtArr, paxArr;
+        if (year) {
+            labels = MONTHS_SHORT.slice();
+            mvtArr = labels.map((_, i) => { const e = trafficData.months[year + '-' + String(i + 1).padStart(2, '0')]; return e ? e.mvt : 0; });
+            paxArr = labels.map((_, i) => { const e = trafficData.months[year + '-' + String(i + 1).padStart(2, '0')]; return e ? e.pax : 0; });
+        } else {
+            labels = trafficData.keys.map(monthLabel);
+            mvtArr = trafficData.keys.map(k => trafficData.months[k].mvt);
+            paxArr = trafficData.keys.map(k => trafficData.months[k].pax);
+        }
+        makeChart('chartMonthly', 'bar', {
+            labels,
+            datasets: [
+                { type: 'bar', label: 'Movement', data: mvtArr, backgroundColor: 'rgba(13,110,253,0.72)', borderRadius: 6, yAxisID: 'y' },
+                { type: 'line', label: 'Penumpang (Pax)', data: paxArr, borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.12)', tension: 0.35, fill: true, yAxisID: 'y1' }
+            ]
+        }, { y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } } });
+    }
+
+    function renderComparison() {
+        const years = trafficData.years;
+        let y = selectedYear();
+        if (!y) y = years.length ? years[years.length - 1] : String(new Date().getFullYear());
+        const p = String(Number(y) - 1);
+        const labels = MONTHS_SHORT.slice();
+        const a = labels.map((_, i) => { const e = trafficData.months[y + '-' + String(i + 1).padStart(2, '0')]; return e ? e.mvt : 0; });
+        const b = labels.map((_, i) => { const e = trafficData.months[p + '-' + String(i + 1).padStart(2, '0')]; return e ? e.mvt : 0; });
+        const lbl = document.getElementById('compLabel');
+        if (lbl) lbl.textContent = y + ' vs ' + p;
+        makeChart('chartComparison', 'bar', {
+            labels,
+            datasets: [
+                { label: y, data: a, backgroundColor: 'rgba(255,193,7,0.82)', borderRadius: 5 },
+                { label: p, data: b, backgroundColor: 'rgba(108,117,125,0.6)', borderRadius: 5 }
+            ]
+        });
+    }
+
+    function renderPrediction() {
+        const keys = trafficData.keys;
+        const actual = keys.map(k => trafficData.months[k].mvt);
+        const n = keys.length;
+        const labels = keys.map(monthLabel);
+        const actData = actual.slice();
+        const predData = new Array(n).fill(null);
+        const lbl = document.getElementById('predLabel');
+        if (n >= 2) {
+            const fit = linearFit(actual);
+            const fc = 6;
+            const lastKey = keys[n - 1];
+            for (let i = 1; i <= fc; i++) {
+                labels.push(monthLabel(addMonths(lastKey, i)));
+                actData.push(null);
+                predData.push(Math.max(0, Math.round(fit.predict(n - 1 + i))));
+            }
+            if (lbl) lbl.textContent = 'Proyeksi ' + fc + ' bulan ke depan';
+        } else if (lbl) {
+            lbl.textContent = 'Data belum cukup untuk proyeksi';
+        }
+        makeChart('chartPrediction', 'line', {
+            labels,
+            datasets: [
+                { label: 'Aktual', data: actData, borderColor: '#0dcaf0', backgroundColor: 'rgba(13,202,240,0.12)', fill: true, tension: 0.3, spanGaps: true },
+                { label: 'Prediksi', data: predData, borderColor: '#0d6efd', borderDash: [6, 5], backgroundColor: 'transparent', tension: 0.3, spanGaps: true, pointStyle: 'rectRot' }
+            ]
+        });
+    }
+window.onload = async () => {
+        applySidebarState();
+        const savedTheme = localStorage.getItem('ams_theme') || 'light';
+        applyTheme(savedTheme);
+        await initUserProfile();
+        loadTrafficData();
+    };
+</script>
+
+<nav class="bottom-nav">
+  <a href="dashboard.html" class="bottom-nav-item"><i class="bi bi-pie-chart-fill"></i><span>Dashboard</span></a>
+  <a href="ams.html" class="bottom-nav-item"><i class="bi bi-grid-1x2"></i><span>Apron</span></a>
+  <a href="database.html" class="bottom-nav-item"><i class="bi bi-database"></i><span>Data</span></a>
+  <a href="parking.html" class="bottom-nav-item"><i class="bi bi-p-circle-fill"></i><span>Parking</span></a>
+  <a href="#" class="bottom-nav-item active"><i class="bi bi-graph-up-arrow"></i><span>Traffic</span></a>
+  <a href="download.html" class="bottom-nav-item"><i class="bi bi-cloud-arrow-down-fill"></i><span>Download</span></a>
+  <a href="#" class="bottom-nav-item text-danger" onclick="logout(); return false;"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+</nav>
+</body>
+</html>
