@@ -113,7 +113,9 @@
         .theme-badge-toggle.dark .option.active { color: #f8fafc; }
 
         /* ===== Notifikasi (Bell) ===== */
-        .notification-wrap { position: relative; }
+        .notification-wrap {
+            position: relative;
+        }
         .notification-bell {
             position: relative;
             display: inline-flex;
@@ -315,8 +317,14 @@
             <div class="d-flex align-items-center gap-2">
                 <h5 class="fw-bold text-dark m-0">Dashboard Statistik</h5>
             </div>
-            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
-                <div class="notification-wrap">
+        <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap" style="position: relative;">
+            <div class="ams-header-flex" style="margin-right:auto;">
+                <div class="ams-header-weather" data-ams-header-weather></div>
+                <div class="mb-4 text-center text-md-start d-none d-md-block">
+                    <span id="badgeStatus" class="badge bg-success fs-6 fw-normal shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Keseluruhan Data</span>
+                </div>
+            </div>
+            <div class="notification-wrap">
                     <a href="#" class="notification-bell" onclick="toggleNotifications(event)" title="Notifikasi">
                         <i class="bi bi-bell-fill"></i>
                         <span class="badge-notification" id="notifBadge" style="display:none;">0</span>
@@ -342,11 +350,6 @@
                 <button class="btn btn-primary btn-sm fw-bold" onclick="applyFilter()"><i class="bi bi-search"></i></button>
                 <button class="btn btn-outline-secondary btn-sm" onclick="resetFilter()"><i class="bi bi-arrow-clockwise"></i></button>
             </div>
-        </div>
-        <div class="ams-header-weather" data-ams-header-weather></div>
-
-        <div class="mb-4 text-center text-md-start">
-            <span id="badgeStatus" class="badge bg-success fs-6 fw-normal shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Keseluruhan Data</span>
         </div>
 
         <div class="row g-3 mb-3">
