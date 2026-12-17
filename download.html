@@ -541,6 +541,14 @@
     function getDelay(j, b) { if(!j || !b) return 0; let [jh,jm]=j.split(':').map(Number), [bh,bm]=b.split(':').map(Number); let d=(bh*60+bm)-(jh*60+jm); return d < -600 ? d+1440 : d; }
     function fmtTgl(d) { return new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
     function fmtHari(d) { return new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }); }
+    function trendText(prev, today) {
+        const diff = today - prev;
+        if (prev === 0) return today === 0 ? "➖ STABIL 0%" : "📈 NAIK 100%";
+        const pct = ((Math.abs(diff) / prev) * 100).toFixed(1);
+        if (diff > 0) return "📈 NAIK " + pct + "%";
+        if (diff < 0) return "📉 TURUN " + pct + "%";
+        return "➖ STABIL 0%";
+    }
 
     // ==========================================
     // LOGIKA EXPORT & PREVIEW
@@ -826,8 +834,8 @@
             let prevDateStr = prevDate.toISOString().split('T')[0];
             const { data: pFlights } = await sbClient.from('daily_flights').select('pax, status').eq('date', prevDateStr).limit(1000);
 
-            let daily = rec || {}, paxPrev = 0;
-            if(pFlights) pFlights.forEach(f => { if(f.status === 'OPS') paxPrev += (parseInt(f.pax) || 0); });
+            let daily = rec || {}, paxPrev = 0, movPrev = 0;
+            if(pFlights) pFlights.forEach(f => { if(f.status === 'OPS') { paxPrev += (parseInt(f.pax) || 0); movPrev++; } });
 
             let plAD=0, plDD=0, reAD=0, reDD=0, plAI=0, plDI=0, reAI=0, reDI=0;
             let movMap = {}, paxMap = {}, paxToday = 0, bagToday = 0, kargoToday = 0;
@@ -976,6 +984,8 @@
             });
 
             let otp = depTot > 0 ? ((onTime / depTot) * 100).toFixed(1) : 100;
+            const movTrend = trendText(movPrev, movGrandT);
+            const paxTrend = trendText(paxPrev, paxToday);
 
             txt.value = `*LAPORAN OPERASIONAL AMS - BANDARA SSK II*
 Tanggal: ${fmtTgl(d)}
@@ -1011,6 +1021,17 @@ ${paxStr || "- Nihil\n"}
 
 *6. KETERANGAN / DELAY > 30 MENIT*
 ${delayList.length > 0 ? delayList.join("\n") : "- Nihil"}
+
+*7. TRAFFIC MONITORING*
+1. MOVEMENT
+- Total Movement Kemarin  : ${movPrev}
+- Total Movement Hari Ini : ${movGrandT}
+- Status: ${movTrend}
+
+2. PAX
+- Total Pax Kemarin  : ${paxPrev.toLocaleString('id-ID')}
+- Total Pax Hari Ini : ${paxToday.toLocaleString('id-ID')}
+- Status: ${paxTrend}
 
 *PETUGAS SHIFT PAGI*
 - PTO: ${daily.pto_pagi || "-"}
