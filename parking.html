@@ -339,11 +339,14 @@
     </nav>
 
     <div class="content">
-        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom gap-3">
             <div class="d-flex align-items-center">
                 <h4 class="fw-bold text-dark m-0">Parking Stand Monitor</h4>
             </div>
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap" style="position: relative;">
+                <div class="ams-header-flex" style="margin-right:auto;">
+                    <div class="ams-header-weather" data-ams-header-weather></div>
+                </div>
                 <div id="themeBadgeToggle" class="theme-badge-toggle" onclick="toggleThemeBadge()" title="Ganti tema">
                     <span class="pill"></span>
                     <span id="themeOptLight" class="option active"><i class="bi bi-sun-fill"></i> Light</span>
@@ -353,8 +356,6 @@
                 <button class="btn btn-primary btn-sm fw-bold shadow-sm" onclick="openRequestModal()"><i class="bi bi-send-fill me-1"></i> Request</button>
             </div>
         </div>
-        <div class="ams-header-weather" data-ams-header-weather></div>
-
         <div class="d-flex gap-3 mb-4 flex-wrap">
             <div class="d-flex align-items-center gap-2 bg-white px-3 py-1.5 border rounded-pill shadow-sm"><span class="badge bg-success p-1.5 rounded-circle">&nbsp;</span> <small class="fw-bold text-muted">READY</small></div>
             <div class="d-flex align-items-center gap-2 bg-white px-3 py-1.5 border rounded-pill shadow-sm"><span class="badge bg-warning p-1.5 rounded-circle">&nbsp;</span> <small class="fw-bold text-muted">STANDBY / PLOTTING</small></div>
