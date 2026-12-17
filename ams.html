@@ -642,12 +642,15 @@
     </nav>
 
     <div class="content flex-1 min-w-0 p-4 md:p-6 lg:p-8">
-        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom gap-3">
             <div class="d-flex align-items-center gap-2">
                 <h5 class="fw-bold text-dark m-0 d-none d-sm-block">Sultan Syarif Kasim II</h5>
                 <h6 class="fw-bold text-dark m-0 d-block d-sm-none">AMS PKU</h6>
             </div>
-            <div class="d-flex justify-content-md-end align-items-center gap-2">
+            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap" style="position: relative;">
+                <div class="ams-header-flex" style="margin-right:auto;">
+                    <div class="ams-header-weather" data-ams-header-weather></div>
+                </div>
                 <div class="notification-wrap">
                     <a href="#" class="notification-bell" onclick="toggleNotifications(event)" title="Notifikasi">
                         <i class="bi bi-bell-fill"></i>
@@ -672,11 +675,8 @@
                 <span class="badge bg-primary fs-6 fw-normal shadow-sm"><i class="bi bi-calendar3 me-1"></i> <span id="currentDateHeader">Hari Ini</span></span>
             </div>
         </div>
-        <div class="ams-header-weather" data-ams-header-weather></div>
-        
-        <!-- VIEW 1: KALENDER -->
         <div id="calendarView">
-            <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-calendar-check me-2"></i> Kalender Operasional</h6>
+                <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-calendar-check me-2"></i> Kalender Operasional</h6>
             <div class="card p-3 p-md-4">
                 <div class="calendar-header">
                     <button class="btn btn-outline-secondary btn-sm" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></button>
