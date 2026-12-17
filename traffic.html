@@ -132,7 +132,10 @@
             <div class="d-flex align-items-center gap-2">
                 <h5 class="fw-bold text-dark m-0">Traffic Monitoring</h5>
             </div>
-            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap" style="position: relative;">
+                <div class="ams-header-flex" style="margin-right:auto;">
+                    <div class="ams-header-weather" data-ams-header-weather></div>
+                </div>
                 <span class="badge bg-secondary px-3 py-2 shadow-sm" id="lastSync" title="Terakhir dimuat">-</span>
                 <select id="yearSelect" class="form-select form-select-sm border-primary" style="width: 140px;" onchange="onYearChange()"><option value="all">Semua Tahun</option></select>
                 <button class="btn btn-outline-secondary btn-sm" onclick="loadTrafficData()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
@@ -143,8 +146,6 @@
                 </div>
             </div>
         </div>
-        <div class="ams-header-weather" data-ams-header-weather></div>
-
         <div class="row g-3 mb-3">
             <div class="col-6 col-xl-3">
                 <div class="card h-100 border-top border-primary border-4">
@@ -177,8 +178,8 @@
                         <div><div class="stat-value text-info" id="kpiPeak" style="font-size:1.25rem;">-</div><div class="stat-label">Bulan Tersibuk</div></div>
                     </div>
                 </div>
-            </div>
         </div>
+
 <div class="row g-3 mb-3">
             <div class="col-12">
                 <div class="card border-top border-primary border-4">
