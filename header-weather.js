@@ -282,25 +282,76 @@
             renderMetar();
             return;
         }
-        fetch('https://aviationweather.gov/api/data/metar?ids=WIBB&format=json', { cache: 'no-store' })
-            .then(r => r.ok ? r.json() : Promise.reject(new Error('METAR HTTP ' + r.status)))
-            .then(data => {
-                let text = '--';
-                if (Array.isArray(data) && data.length) {
-                    text = data[0].raw_text || data[0].observation || '--';
-                } else if (data && data.raw_text) {
-                    text = data.raw_text;
-                }
-                metarText = text;
-                metarFetchedAt = now;
-                writeMetarCache(text, now);
-                renderMetar();
-            })
-            .catch(err => {
-                console.warn('METAR WIBB gagal dimuat:', err);
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        
+        // Daftar source + proxy (dicoba berurutan)
+        const sources = [
+            // 1. NOAA text via allorigins
+            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://tgftp.nws.noaa.gov/data/observations/metar/stations/WIBB.TXT'), parser: parseNoaaText },
+            // 2. aviationweather.gov JSON via allorigins (lebih terstruktur)
+            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://aviationweather.gov/api/data/metar?ids=WIBB&format=json&taf=false'), parser: parseJsonMetar },
+            // 3. NOAA via corsproxy.io
+            { url: 'https://corsproxy.io/?' + encodeURIComponent('https://tgftp.nws.noaa.gov/data/observations/metar/stations/WIBB.TXT'), parser: parseNoaaText },
+            // 4. NOAA via r.jina.ai
+            { url: 'https://r.jina.ai/http://tgftp.nws.noaa.gov/data/observations/metar/stations/WIBB.TXT', parser: parseNoaaText },
+        ];
+        
+        function trySource(index) {
+            if (index >= sources.length) {
+                console.warn('[METAR] Semua source gagal');
                 if (!metarText) metarText = '--';
                 renderMetar();
-            });
+                if (timeout) clearTimeout(timeout);
+                return;
+            }
+            const { url, parser } = sources[index];
+            console.log('[METAR] Trying source', index, url);
+            fetch(url, { cache: 'no-store', signal: controller ? controller.signal : undefined })
+                .then(r => {
+                    console.log('[METAR] Response status:', r.status, 'from', index);
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.text();
+                })
+                .then(text => {
+                    console.log('[METAR] Raw response:', text.slice(0, 200));
+                    const parsed = parser(text);
+                    console.log('[METAR] Parsed:', parsed);
+                    if (parsed && parsed !== '--') {
+                        metarText = parsed;
+                        metarFetchedAt = now;
+                        writeMetarCache(metarText, now);
+                        renderMetar();
+                        if (timeout) clearTimeout(timeout);
+                    } else {
+                        trySource(index + 1);
+                    }
+                })
+                .catch(err => {
+                    console.warn('[METAR] Source', index, 'failed:', err.message);
+                    trySource(index + 1);
+                });
+        }
+        
+        function parseNoaaText(text) {
+            const lines = text.trim().split('\n');
+            const metarLine = lines.find(l => l.startsWith('WIBB')) || lines[0] || '--';
+            return metarLine.trim();
+        }
+        
+        function parseJsonMetar(text) {
+            try {
+                const data = JSON.parse(text);
+                if (Array.isArray(data) && data.length) {
+                    return data[0].raw_text || data[0].observation || '--';
+                } else if (data && data.raw_text) {
+                    return data.raw_text;
+                }
+            } catch (_) {}
+            return '--';
+        }
+        
+        trySource(0);
     }
     function readMetarCache() {
         try {
