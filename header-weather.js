@@ -282,18 +282,12 @@
             renderMetar();
             return;
         }
-        const controller = typeof AbortController === 'function' ? new AbortController() : null;
-        const timeout = controller ? setTimeout(() => controller.abort(), 12000) : null;
         
-        // Daftar source + proxy (dicoba berurutan)
+        // Daftar source + parser (dicoba berurutan)
         const sources = [
-            // 1. NOAA text via allorigins
             { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://tgftp.nws.noaa.gov/data/observations/metar/stations/WIBB.TXT'), parser: parseNoaaText },
-            // 2. aviationweather.gov JSON via allorigins (lebih terstruktur)
             { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://aviationweather.gov/api/data/metar?ids=WIBB&format=json&taf=false'), parser: parseJsonMetar },
-            // 3. NOAA via corsproxy.io
             { url: 'https://corsproxy.io/?' + encodeURIComponent('https://tgftp.nws.noaa.gov/data/observations/metar/stations/WIBB.TXT'), parser: parseNoaaText },
-            // 4. NOAA via r.jina.ai
             { url: 'https://r.jina.ai/http://tgftp.nws.noaa.gov/data/observations/metar/stations/WIBB.TXT', parser: parseNoaaText },
         ];
         
@@ -302,11 +296,15 @@
                 console.warn('[METAR] Semua source gagal');
                 if (!metarText) metarText = '--';
                 renderMetar();
-                if (timeout) clearTimeout(timeout);
                 return;
             }
             const { url, parser } = sources[index];
             console.log('[METAR] Trying source', index, url);
+            
+            // Buat controller baru PER ATTEMPT
+            const controller = typeof AbortController === 'function' ? new AbortController() : null;
+            const timeout = controller ? setTimeout(() => controller.abort(), 20000) : null; // 20 detik
+            
             fetch(url, { cache: 'no-store', signal: controller ? controller.signal : undefined })
                 .then(r => {
                     console.log('[METAR] Response status:', r.status, 'from', index);
@@ -314,6 +312,7 @@
                     return r.text();
                 })
                 .then(text => {
+                    if (timeout) clearTimeout(timeout);
                     console.log('[METAR] Raw response:', text.slice(0, 200));
                     const parsed = parser(text);
                     console.log('[METAR] Parsed:', parsed);
@@ -322,12 +321,12 @@
                         metarFetchedAt = now;
                         writeMetarCache(metarText, now);
                         renderMetar();
-                        if (timeout) clearTimeout(timeout);
                     } else {
                         trySource(index + 1);
                     }
                 })
                 .catch(err => {
+                    if (timeout) clearTimeout(timeout);
                     console.warn('[METAR] Source', index, 'failed:', err.message);
                     trySource(index + 1);
                 });
