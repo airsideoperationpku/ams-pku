@@ -62,14 +62,14 @@
         .calendar-header h5 { margin:0; font-weight:700; font-size:1.05rem; letter-spacing:0.02em; color:#1c1c1e; }
         .calendar-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; }
         .calendar-day-name { text-align:center; font-weight:700; color:#8a8a8e; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; padding-bottom:4px; }
-        .calendar-day { background:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.45); border-radius:16px; min-height:78px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; transition:all 0.18s ease; font-size:0.95rem; font-weight:600; color:#1c1c1e; position:relative; }
+        .calendar-day { background:transparent; border:1px solid rgba(255,255,255,0.45); border-radius:16px; min-height:78px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; transition:all 0.18s ease; font-size:0.95rem; font-weight:600; color:#1c1c1e; position:relative; }
         .calendar-day:hover { background:rgba(255,255,255,0.8); transform:translateY(-3px); box-shadow:0 6px 16px rgba(0,0,0,0.08); border-color:rgba(0,122,255,0.5); }
         .calendar-day.dim { color:#afafb4; cursor:default; background:transparent; border:none; }
         .calendar-day.today { background:#007aff; color:#fff; font-weight:700; border:none; box-shadow:0 6px 16px rgba(0,122,255,0.4); }
         .calendar-day.has-event::after { content:""; position:absolute; bottom:8px; width:8px; height:8px; border-radius:50%; background:#007aff; }
         .calendar-day.today.has-event::after { background:#fff; }
         .calendar-day.empty { background:transparent; color:#c7c7cc; }
-        .calendar-day.draft { background:#fee2e2; color:#dc2626; border-color:#fca5a5; font-weight:700; }
+        .calendar-day.draft { background:#dbeafe; color:#2563eb; border-color:#93c5fd; font-weight:700; }
         .calendar-day.complete { background:#34c759; color:#fff; font-weight:700; border:none; }
         .calendar-day h5 { margin:0; font-weight:700; color:#1c1c1e; }
         .calendar-day small { font-size:0.65rem; font-weight:700; margin-top:4px; display:block; color:#8a8a8e; }
@@ -1294,8 +1294,8 @@
                     h += `<span class="calendar-day dim" aria-hidden="true">${n}</span>`;
                 } else {
                     let cls = 'calendar-day';
-                    if (ds === todayStr) cls += ' today';
                     const status = recordMap[ds];
+                    if (ds === todayStr && status) cls += ' today';
                     if (status) {
                         cls += ' has-event';
                         if (status === 'complete') cls += ' complete';
@@ -1545,6 +1545,12 @@
         document.getElementById('sheetView').classList.remove('d-none');
         document.getElementById('currentSelectedDate').value = dateStr;
         document.getElementById('sheetDateDisplay').innerText = new Date(dateStr).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+        clearTimeout(saveTimeout);
+        saveTimeout = null;
+        localDirty = false;
+        pendingSaveStatus = null;
+        completingData = false;
 
         // MODE DEFAULT setelah klik kalender = TABEL (bukan Gantt).
         // Pilihan Gantt sebelumnya di localStorage tidak lagi dipakai saat
